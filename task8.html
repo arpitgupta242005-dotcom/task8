@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Weather Dashboard</title>
+
+    <style>
+        body {
+            font-family: Arial;
+            background: #eef2f7;
+            text-align: center;
+            padding: 40px;
+        }
+        
+        .container {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-top: 30px;
+            flex-wrap: wrap;
+        }
+        
+        .card {
+            background: white;
+            padding: 20px;
+            width: 200px;
+            border-radius: 10px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+        }
+        
+        .temp {
+            font-size: 32px;
+            font-weight: bold;
+        }
+        
+        .emoji {
+            font-size: 40px;
+        }
+        
+        .spinner {
+            font-size: 18px;
+        }
+        
+        .error {
+            color: red;
+        }
+        
+        button {
+            padding: 10px 20px;
+            border: none;
+            background: #007bff;
+            color: white;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>Weather Dashboard</h1>
+
+    <button id="loadWeather">Load Weather</button>
+
+    <div id="status" class="spinner"></div>
+
+    <div class="container" id="weatherContainer"></div>
+
+    <script>
+        const btn = document.getElementById("loadWeather")
+        const status = document.getElementById("status")
+        const container = document.getElementById("weatherContainer")
+
+        const cities = [{
+            name: "Delhi",
+            lat: 28.61,
+            lon: 77.23
+        }, {
+            name: "Mumbai",
+            lat: 19.07,
+            lon: 72.87
+        }, {
+            name: "Bangalore",
+            lat: 12.97,
+            lon: 77.59
+        }]
+
+        function getWeatherEmoji(code) {
+
+            if (code == 0) return "☀️"
+            if (code <= 3) return "⛅"
+            if (code <= 48) return "☁️"
+            if (code <= 67) return "🌧️"
+            if (code <= 77) return "🌨️"
+            if (code <= 99) return "⛈️"
+
+            return "❓"
+
+        }
+
+        btn.addEventListener("click", async() => {
+
+            status.innerText = "Loading weather..."
+            container.innerHTML = ""
+
+            try {
+
+                const requests = cities.map(city =>
+
+                    fetch(`https://api.open-meteo.com/v1/forecast?latitude=${city.lat}&longitude=${city.lon}&current_weather=true`)
+                    .then(res => res.json())
+
+                )
+
+                const results = await Promise.all(requests)
+
+                status.innerText = ""
+
+                results.forEach((data, index) => {
+
+                    const city = cities[index]
+
+                    const temp = data.current_weather.temperature
+                    const code = data.current_weather.weathercode
+
+                    const card = document.createElement("div")
+                    card.className = "card"
+
+                    card.innerHTML = `
+
+<h3>${city.name}</h3>
+<div class="emoji">${getWeatherEmoji(code)}</div>
+<div class="temp">${temp}°C</div>
+
+`
+
+                    container.appendChild(card)
+
+                })
+
+            } catch (err) {
+
+                status.innerHTML = "<span class='error'>Failed to load weather</span>"
+
+            }
+
+        })
+    </script>
+
+</body>
+
+</html>
